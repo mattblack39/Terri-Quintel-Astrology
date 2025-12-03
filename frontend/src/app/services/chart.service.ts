@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 export interface Planet {
     sign: string;
@@ -8,7 +9,7 @@ export interface Planet {
 }
 
 export interface Chart {
-    id: number;
+    _id?: string;
     name: string;
     birthDate: string;
     birthTime: string;
@@ -22,7 +23,21 @@ export interface Chart {
         mercury: Planet;
         venus: Planet;
         mars: Planet;
+        jupiter?: Planet;
+        saturn?: Planet;
+        uranus?: Planet;
+        neptune?: Planet;
+        pluto?: Planet;
     };
+}
+
+export interface ChartsResponse {
+    success: boolean;
+    count: number;
+    total: number;
+    page: number;
+    pages: number;
+    data: Chart[];
 }
 
 export interface CalculateChartRequest {
@@ -40,15 +55,21 @@ export class ChartService {
     constructor(private http: HttpClient) { }
 
     getAllCharts(): Observable<Chart[]> {
-        return this.http.get<Chart[]>(`${this.apiUrl}/charts`);
+        return this.http.get<ChartsResponse>(`${this.apiUrl}/charts`).pipe(
+            map(response => response.data || [])
+        );
     }
 
-    getChartById(id: number): Observable<Chart> {
-        return this.http.get<Chart>(`${this.apiUrl}/charts/${id}`);
+    getChartById(id: string): Observable<Chart> {
+        return this.http.get<{ success: boolean; data: Chart }>(`${this.apiUrl}/charts/${id}`).pipe(
+            map(response => response.data)
+        );
     }
 
     calculateChart(request: CalculateChartRequest): Observable<Chart> {
-        return this.http.post<Chart>(`${this.apiUrl}/charts/calculate`, request);
+        return this.http.post<{ success: boolean; data: Chart }>(`${this.apiUrl}/charts/calculate`, request).pipe(
+            map(response => response.data)
+        );
     }
 
     initializeProject(): Observable<any> {
